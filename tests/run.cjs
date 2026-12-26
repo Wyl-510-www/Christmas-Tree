@@ -15,7 +15,7 @@ for(const path of ['index.html','src','vendor','examples','织物工坊.html','�
 }
 fs.mkdirSync(join(tmp,'docs/07_首版验收'),{recursive:true})
 const selected = process.argv.slice(2)
-const suites = selected.length ? selected : ['friend','music-opening','package','heart-layout','jewel-projection','hands','receipt','pacing','atelier','candy','finery','starlight','orbit','opening','rotation','scene','story','media','studio','release','delivery','minute']
+const suites = selected.length ? selected : ['canopy','satellites','work-embedding','friend','music-opening','package','heart-layout','jewel-projection','hands','receipt','pacing','atelier','candy','finery','starlight','orbit','opening','rotation','scene','story','media','studio','release','delivery','minute']
 for(const name of suites){
   console.log('Running',name)
   const args=[join(__dirname,name+'.cjs')]

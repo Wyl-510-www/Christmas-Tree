@@ -513,20 +513,35 @@
   download(await pack(snapshot()),'童话糖果.tree')
   status('已生成作品包，请妥善保管')
  })
- // Only embed base64 within an inert element. Never interpolate personal text into markup.
+ function decodeWork(text){
+  if(Uint8Array.fromBase64)return Uint8Array.fromBase64(text)
+  const raw=atob(text),bytes=new Uint8Array(raw.length)
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+  return bytes
+ }
+ // Only the last chunk may have Base64 padding. Keep large payloads out of the DOM.
+ async function embedWork(file){
+  const body=window.treeMarkup.cloneNode(true),marker='__TREE_PACKAGE__'
+  body.querySelector('#keepsake').textContent=marker
+  const parts=body.innerHTML.split(marker)
+  check(parts.length===2,'收礼页模板异常')
+  const chunks=[parts[0]],size=3*MB
+  for(let offset=0;offset<file.size;offset+=size){
+   const url=await new Promise((resolve,reject)=>{
+    const reader=new FileReader()
+    reader.onload=()=>resolve(reader.result)
+    reader.onerror=()=>reject(reader.error)
+    reader.readAsDataURL(file.slice(offset,offset+size))
+   })
+   chunks.push(new Blob([url.slice(url.indexOf(',')+1)]))
+  }
+  return new Blob([...chunks,parts[1]])
+ }
  const scripts=Array.from(document.scripts).filter(s=>!['boot','keepsake'].includes(s.id))
  $('sendFile').disabled=scripts.some(s=>s.src)
  $('sendFile').onclick=()=>busy(async()=>{
   const file=await pack(snapshot())
-  const base64=await new Promise((resolve,reject)=>{
-   const r=new FileReader()
-   r.onload=()=>resolve(r.result.split(',')[1])
-   r.onerror=()=>reject(r.error)
-   r.readAsDataURL(file)
-  })
-  const body=window.treeMarkup.cloneNode(true)
-  body.querySelector('#keepsake').textContent=base64
-  const page=['<!doctype html><html lang="zh-CN">',document.head.outerHTML,body.innerHTML]
+  const page=['<!doctype html><html lang="zh-CN">',document.head.outerHTML,await embedWork(file)]
   for(const script of scripts)page.push(script.outerHTML)
   page.push('</body></html>')
   const license=Array.from(document.childNodes).find(n=>n.nodeType===8&&n.data.includes('Three.js'))
@@ -566,8 +581,7 @@
 
   busy(async()=>{
    try{
-    const data=Uint8Array.from(atob(keepsake),c=>c.charCodeAt(0))
-    const state=await unpack(new Blob([data]))
+    const state=await unpack(new Blob([decodeWork(keepsake)]))
     apply(state,await prepare(state))
     $('tip').textContent=hint()
     startExperience()

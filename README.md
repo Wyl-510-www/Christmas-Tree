@@ -10,7 +10,9 @@
 
 ## 制作和送出
 
-用支持 WebGL 2 的桌面浏览器打开 [暮紫星河.html](暮紫星河.html)。点击画面或按 Esc 跳过开场。想先看成品，可以打开 [收礼示例.html](收礼示例.html)。
+从 [离线版本](https://github.com/Wyl-510-www/Christmas-Tree/releases/tag/v1.1.0-rc.1) 下载制作器或收礼示例，保存后用支持 WebGL 2 的桌面浏览器打开。点击画面或按 Esc 跳过开场。
+
+源码仓库不含三个生成页面。本地运行 `node pack.cjs` 可以还原中文文件名。浏览器草稿按路径保存，继续编辑旧草稿时请保留原文件名和目录。
 
 1. **制作 → 装扮**　从绯红夜曲、月光冰晶、玫瑰星愿或童话糖果开始。可以调整背景、织物、挂饰和灯光，拖动正面挂饰换位置。手机上如果动画不流畅，可在「光影与细节」里选轻量画质。
 2. **制作 → 照片**　添加最多 12 张 JPG、PNG 或 WebP，每张不超过 16 MB。选中缩略图后可裁剪、排序、调整挂点，填写日期和回忆。作品中保存的图片长边最多 1280 像素，请另存原图。
@@ -46,7 +48,7 @@ node tools/preview.cjs
 | 位置 | 用途 |
 | --- | --- |
 | `index.html`、`src/` | 主页面、场景、手势、剧情、编辑与作品读写。脚本按 HTML 中的顺序加载 |
-| `atelier.html` | 独立织物预览，构建后打开 [织物工坊.html](织物工坊.html) |
+| `atelier.html` | 独立织物预览，构建后打开 `织物工坊.html` |
 | `examples/` | 三款预设和一个旧版糖果作品，均可导入 |
 | `vendor/` | Three.js、MediaPipe、手部模型及许可文件，离线构建需要保留 |
 | `tests/` | 回归测试及六张照片测试素材 |
@@ -59,6 +61,9 @@ node tools/preview.cjs
 无需浏览器即可验证作品读写、手势状态机、签收布局和戒指投影。
 
 ```sh
+node tests/canopy.cjs
+node tests/satellites.cjs
+node tests/work-embedding.cjs
 node tests/package.cjs
 node tests/hands.cjs --logic
 node tests/heart-layout.cjs

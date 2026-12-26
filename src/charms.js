@@ -270,7 +270,11 @@ const charms=(()=>{
    ice:[0xf7fcff,0x89beed,0xe0eeff,0x155591,0x4279bf,0xbce7ff],
    pearl:[0xffc68a,0xe28e84,0xffddab,0xc54067,0xf5a8b6,0xffe5d8]
   }
+  // Satellites follow local mounts and opening scales, never the tree's rotation.
+  const priorTaper=new V(),mounts=balls.map(()=>({home:new V()}))
+  let dirty=true
   function dress(look){
+   dirty=true
    group.visible=!!look&&look.density!==0
    sites.length=0
    for(const m of parts)m.count=0
@@ -306,6 +310,16 @@ const charms=(()=>{
   function tick(spread){
    if(!group.visible)return
    const taper=canopyMesh.scale
+   for(const m of parts)m.castShadow=!spread
+   for(let i=0;i<balls.length;i++){
+    const {scale,userData:{home,openBase}}=balls[i],last=mounts[i]
+    if(last.size===scale.x&&last.base===openBase&&last.home.equals(home))continue
+    last.home.copy(home);last.size=scale.x;last.base=openBase
+    dirty=true
+   }
+   if(!dirty&&priorTaper.equals(taper))return
+   priorTaper.copy(taper)
+   dirty=false
    for(let j=0;j<sites.length;j++){
     const {p,a,size,body,index,cue}=sites[j]
     const hidden=balls.some(b=>b.userData.home.distanceToSquared(p)<.069)
@@ -316,7 +330,7 @@ const charms=(()=>{
     body.setMatrixAt(index,sample.matrix)
     clips.setMatrixAt(j,sample.matrix)
    }
-   for(const m of parts){m.instanceMatrix.needsUpdate=true;m.castShadow=!spread}
+   for(const m of parts)m.instanceMatrix.needsUpdate=true
   }
   return {dress,tick}
  }

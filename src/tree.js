@@ -28,11 +28,13 @@ function buildTree(T, root, lamps=[],clockUniform) {
 
   // A single opaque canopy. Triangular stems and folded inner sprays sit under
   // the individual needles, so there is no alpha cutout or solid proxy cone.
-  const xyz=new Float32Array(320000*9),rgb=new Float32Array(xyz.length);
+  // Fixed branch topology emits 279,300 triangles. Keep the overflow check below.
+  const vertices=280000*3
+  const xyz=new Float32Array(vertices*3),rgb=new Float32Array(xyz.length);
   const spill=new Uint8Array(xyz.length)
   // XYZ packs tip offsets in half-metre units. W restores the legacy hem
   // indentations when loading an old scene, without a second crown mesh.
-  const growth=new Int8Array(320000*3*4), snowBeds=[]
+  const growth=new Int8Array(vertices*4), snowBeds=[]
   let cursor=0;
   function vertex(p,c){
     xyz[cursor]=p.x;rgb[cursor++]=c.r;
@@ -56,13 +58,23 @@ function buildTree(T, root, lamps=[],clockUniform) {
     }
   }
   // Sample local warm spill at shoot joints; interpolate along the twig.
+  // Bucket by height, preserving input order for ties and floating-point sums.
+  const reachSquared=.18,bandHeight=Math.sqrt(reachSquared)
+  const band=y=>Math.floor(y/bandHeight),lampsByBand=new Map()
+  for(const lamp of lamps){
+    const h=band(lamp.y)
+    for(let i=h-1;i<=h+1;i++){
+      if(!lampsByBand.has(i))lampsByBand.set(i,[])
+      lampsByBand.get(i).push(lamp)
+    }
+  }
   function heat(p){
-    let nearest=null,best=.18;
+    let nearest=null,best=reachSquared;
     let total=0;
-    for(const lamp of lamps){
+    for(const lamp of lampsByBand.get(band(p.y))??[]){
       const d=p.distanceToSquared(lamp);
       if(d<best){nearest=lamp;best=d}
-      if(d<.18)total+=.0056/(.009+d)-.029;
+      if(d<reachSquared)total+=.0056/(.009+d)-.029;
     }
     if(!nearest)return [0,0,0]
     const {x,y,z}=nearest,seed=x*14.61+y*3.71+z*7.37;
@@ -71,32 +83,41 @@ function buildTree(T, root, lamps=[],clockUniform) {
   const greens=[0x63d6ae,0x4fc9a0,0x2fa886,0xa5e8c3,0x3dbb96,0xbfead2].map(v=>new C(v));
   const amber=new C(1,.55,.62),rootColor=new C(0x1d6b58);
   let side;
+  // Each needle is copied into typed arrays immediately. Reuse scratch vectors
+  // and colors, and compute the local frame once per straight shoot segment.
+  const p=new V(),forward=new V(),lateral=new V(),vertical=new V()
+  const d=new V(),tip=new V(),across=new V(),corner=new V()
+  const color=new C(),base=new C(),warm=new C(),tint=new C()
   function spray(path,count,scale){
     const warmth=path.map(heat), shade=.52+rand()*.42;
     const n=path.length-1;
+    let segment=-1
     for(let i=0;i<count;i++){
       const u=(i+rand())/count,t=u*n,k=Math.floor(t),f=t-k;
-      const p=path[k].clone().lerp(path[k+1],f);
-      const forward=path[k+1].clone().sub(path[k]).normalize();
-      const lateral=new V().crossVectors(up,forward).normalize();
-      const vertical=new V().crossVectors(forward,lateral);
+      p.copy(path[k]).lerp(path[k+1],f)
+      if(k!==segment){
+        segment=k
+        forward.subVectors(path[k+1],path[k]).normalize()
+        lateral.crossVectors(up,forward).normalize()
+        vertical.crossVectors(forward,lateral)
+      }
       const phase=i*2.4+rand()*.82;
-      const d=lateral.clone().multiplyScalar(Math.cos(phase))
+      d.copy(lateral).multiplyScalar(Math.cos(phase))
         .addScaledVector(vertical,.85*sin(phase)+.27);
       const reach=scale*(.116+.09*rand())*(1-.27*u);
-      const tip=p.clone().addScaledVector(d,reach*(1-.58*u*u))
+      tip.copy(p).addScaledVector(d,reach*(1-.58*u*u))
         .addScaledVector(forward,reach*(.42+rand()*.5+.4*u));
-      const across=new V().crossVectors(forward,d).normalize()
+      across.crossVectors(forward,d).normalize()
         .addScaledVector(d,rand()-.5).multiplyScalar(.006+.007*rand());
       const light=warmth[k][0]*(1-f)+warmth[k+1][0]*f;
       const source=warmth[f>.5?k+1:k];
       const first=cursor;
       const ao=(.14+.75*u)*shade*(.86+.28*sin(phase*.68));
-      const color=greens[Math.floor(rand()*greens.length)].clone()
-        .multiplyScalar(ao).add(amber.clone().multiplyScalar(light*(.043+.31*rand())));
-      const base=rootColor.clone().add(amber.clone().multiplyScalar(light*.032));
-      vertex(p.clone().sub(across),base);
-      vertex(p.clone().add(across),base.clone().lerp(color,.28));
+      color.copy(greens[Math.floor(rand()*greens.length)])
+        .multiplyScalar(ao).add(warm.copy(amber).multiplyScalar(light*(.043+.31*rand())));
+      base.copy(rootColor).add(warm.copy(amber).multiplyScalar(light*.032));
+      vertex(corner.copy(p).sub(across),base);
+      vertex(corner.copy(p).add(across),tint.copy(base).lerp(color,.28));
       const j=cursor/3*4
       growth[j]=Math.round((tip.x-p.x)*248)
       growth[j+1]=Math.round((tip.y-p.y)*248)
@@ -106,7 +127,7 @@ function buildTree(T, root, lamps=[],clockUniform) {
       if(i%4===0){
         const q=path[Math.min(n,k+1)];
         vertex(p,rootColor);vertex(q,base);
-        vertex(p.clone().lerp(tip,.68),base.clone().lerp(color,.19));
+        vertex(corner.copy(p).lerp(tip,.68),tint.copy(base).lerp(color,.19));
       }
       for(let q=first;q<cursor;q+=3){
         spill[q]=Math.min(255,Math.round(light*(q===first+6?153:q===first+3?61:19)));
@@ -152,6 +173,7 @@ function buildTree(T, root, lamps=[],clockUniform) {
       }
     }
   }
+  lampsByBand.clear()
   if(cursor>xyz.length)throw Error('Canopy geometry exceeds allocation');
   // Compress the spray under each hem, easing back out over a short margin.
   const bands=Array.from({length:1024},(_,i)=>ribbonAt(i*tau/1024));

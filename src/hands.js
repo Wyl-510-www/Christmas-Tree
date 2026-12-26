@@ -19,6 +19,8 @@
      return url
     }
     function decode(str){
+     if(typeof str!=='string')return new Uint8Array(str)
+     if(Uint8Array.fromBase64)return Uint8Array.fromBase64(str)
      const bytes=atob(str),out=new Uint8Array(bytes.length)
      for(let i=0;i<out.length;i++)out[i]=bytes.charCodeAt(i)
      return out
@@ -126,18 +128,14 @@
     if(session===s)s.timer=setTimeout(send,55)
    }
    const raw=$('handAssets').textContent
-   const assets=raw?JSON.parse(raw):await Promise.all(['vision_bundle.cjs','wasm/vision_wasm_internal.js','wasm/vision_wasm_internal.wasm','hand.task'].map(async path=>{
+   if(raw)return worker.postMessage(JSON.parse(raw))
+   // Development pages can transfer the original bytes without a Base64 round trip.
+   const assets=await Promise.all(['vision_bundle.cjs','wasm/vision_wasm_internal.js','wasm/vision_wasm_internal.wasm','hand.task'].map(async path=>{
     const response=await fetch('vendor/hands/'+path)
     if(!response.ok)throw Error(path)
-    const blob=await response.blob()
-    return new Promise((resolve,reject)=>{
-     const reader=new FileReader()
-     reader.onload=()=>resolve(reader.result.split(',')[1])
-     reader.onerror=reject
-     reader.readAsDataURL(blob)
-    })
+    return response.arrayBuffer()
    }))
-   if(session===s)worker.postMessage(assets)
+   if(session===s)worker.postMessage(assets,assets)
   }catch(e){fail(e)}
  }
  // The model reports normalized image coordinates. Compute projected distances
