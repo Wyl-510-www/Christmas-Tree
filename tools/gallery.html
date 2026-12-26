@@ -1,0 +1,33 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>冬日织物工坊 · 实拍档案</title>
+<style>
+*{box-sizing:border-box}body{margin:4vw auto;padding:0 3vw;background:#141215;color:#f6ebdb;max-width:1680px;font:15px/1.75 system-ui}header,h2{font:normal 24px "Songti SC",serif;letter-spacing:.12em;margin-top:42px}h1{font:normal clamp(30px,4vw,55px) Georgia,"Songti SC",serif;letter-spacing:.1em;margin:.3em 0}small{letter-spacing:.22em;color:#d4b078;font:12px Georgia}p{color:#ccbfaf}a{color:#e4be8e;text-underline-offset:.3em}nav,section{display:flex;flex-wrap:wrap;gap:10px}figure{margin:0;flex:1;min-width:0}figcaption{font:18px "Songti SC",serif;text-align:center;margin:.6em}img{width:100%;display:block;border-radius:4px}section img{aspect-ratio:11/9;object-fit:cover}#trees.clean img{aspect-ratio:1/1.17}button{border:1px solid #5d4d40;background:transparent;color:inherit;padding:9px 16px;border-radius:40px;cursor:pointer}button[aria-pressed=true]{background:#dfbb8b;color:#1c1212}nav{margin:18px 0}video{width:min(100%,900px);display:block;margin:20px auto}#cloth{display:grid;grid-template-columns:repeat(4,1fr)}#cloth img{aspect-ratio:1}footer{margin:36px 0;border-top:1px solid #574737;padding-top:18px}
+@media(max-width:720px){figure{min-width:100%}section img{aspect-ratio:11/9}#cloth{grid-template-columns:1fr 1fr}figcaption{font-size:15px}}
+</style>
+<small>WINTER ATELIER　 /　 WEBGL 2</small><h1>冬日织物工坊</h1>
+<p>以下均为本机 Chrome 运行画面。点击画面查看完整原图。</p>
+<a href="../../织物工坊.html">旋转蝴蝶结</a>　 ·　<a href="../../暮紫星河.html">创作圣诞树</a>　 ·　<a href="turntable.mp4">播放转台与点亮演示</a>
+<h2>三套预设</h2>
+<nav id="angles"></nav><section id="trees"></section>
+<h2>面料与结构</h2><section id="cloth"></section>
+<h2>重构前后与混搭</h2><section id="compare"></section>
+<h2>点亮与展开</h2><video controls preload="none" poster="spread.jpg" src="turntable.mp4"></video>
+<footer><a href="../atelier-research.md">调研与资料来源</a></footer>
+<script>
+function show(id,items){
+ document.getElementById(id).innerHTML=items.map(([f,t])=>'<figure><a href="'+f+'.jpg"><img alt="'+t+'" src="'+f+'.jpg"></a><figcaption>'+t+'</figcaption></figure>').join('')
+}
+for(const [k,t] of Object.entries({'':'正面',left:'左 45°',right:'右 45°',other:'左侧',side:'右侧',back:'背面',high:'俯视',low:'仰视',detail:'树顶',branch:'枝间'})){
+ const button=document.createElement('button')
+ button.textContent=t
+ button.onclick=()=>{
+  for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',b===button)
+  document.querySelector('#trees').classList.toggle('clean',!k)
+  show('trees',['绯红夜曲','月光冰晶','玫瑰星愿'].map((name,i)=>['ABC'[i]+(k?'-'+k:'-clean'),name]))
+ }
+ document.querySelector('nav').append(button)
+}
+document.querySelector('button').click()
+show('cloth',[['velvet','丝绒'],['silk','真丝'],['organza','欧根纱'],['metal','金属织锦'],['v45','回折'],['vLow','耳环内腔'],['vclose','结芯'],['embroidered','金线刺绣']])
+show('compare',[['before','旧版 · 童话糖果'],['A','新版 · 绯红夜曲'],['mix','覆雪枝与酒红丝绒']])
+</script></html>

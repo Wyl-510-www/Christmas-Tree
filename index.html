@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>童话糖果 · 圣诞树</title>
+<link rel="stylesheet" href="src/candy.css">
+<div id="startupCover" aria-hidden="true"></div>
+<canvas id="sky"></canvas><div class="sky-drift" aria-hidden="true"></div><canvas id="view" aria-label="三维圣诞树，可左右滑动旋转"></canvas>
+<main><header><h1>童话糖果</h1><small>CHRISTMAS</small></header>
+<nav><button id="edit">制作</button><button id="music">音乐</button><button id="full">全屏</button><button id="more" aria-expanded="false">设置</button><div id="options" hidden><button id="hands">开启手势</button><button id="introReplay">重播开场</button><button id="glow" aria-pressed="true">辉光</button><button id="zoom">近看</button><button id="stats">性能</button></div></nav>
+<output id="meter" hidden></output>
+<div id="turns" hidden><button id="left" aria-label="向左旋转">‹</button><button id="right" aria-label="向右旋转">›</button></div>
+<footer><p id="tip" role="status">左右滑动旋转 · 拖动挂饰换位置</p><button id="reset">正面</button><button id="spread">✧　展开照片</button><button id="undo" disabled>撤销</button><button id="browse" hidden>看照片</button><button id="wish" hidden>读祝福</button></footer></main>
+<dialog id="album" aria-label="照片查看"><img id="enlarged" alt=""><p id="photoStory"></p><div><button id="prev">上一张</button><output id="counter"></output><button id="next">下一张</button><button id="dismiss">关闭</button></div></dialog>
+<div id="introLine">今年的圣诞老人有点偏心，<br>只给一个男孩子准备了礼物。</div>
+<div id="memoryLine" hidden><span>本来只是想挑几张好看的照片，<br>结果翻着翻着，<br>把我们一起经历的事情又回忆了一遍。</span><span>嗯，眼光不错。<br>说的是我挑男朋友的眼光。</span></div>
+<section id="story" hidden>
+<section id="signed" hidden role="status"><h2></h2><p></p><b>圣诞快乐，男朋友。</b><small>明年的圣诞节，我也提前预约啦。</small></section>
+<div id="prints" aria-hidden="true"></div>
+<article id="letter"><h2>给我最爱的男孩</h2>
+<div id="words" tabindex="0"><p></p><p></p><p></p></div></article>
+<section id="decision" hidden>
+<article id="card" hidden tabindex="0"><h2></h2><p></p></article>
+<section id="choices" hidden><output id="tease" aria-live="polite"></output><div><button id="accept">喜欢，收下了</button><button id="think">我再考虑考虑</button></div></section>
+</section>
+<aside><button id="back">回到树下</button><button id="openGift">拆开礼物</button><button id="replay" hidden>再看一次</button></aside>
+</section>
+<div id="notice" role="status" hidden></div>
+
+<script id="keepsake" type="application/octet-stream"></script>
+<script id="boot">if(!document.getElementById('keepsake').textContent)window.treeMarkup=document.body.cloneNode(true)</script>
+<script src="vendor/three.js"></script>
+<script src="src/geometry.js"></script>
+<script src="src/sky.js"></script>
+<script src="src/star.js"></script>
+<script src="src/tree.js"></script>
+<script src="src/gifts.js"></script>
+<script src="src/prints.js"></script>
+<script src="src/copy.js"></script>
+<script src="src/scene.js"></script>
+<script src="src/charms.js"></script>
+<script src="src/finery.js"></script>
+<script src="src/starlight.js"></script>
+<script src="src/intro-star.js"></script>
+<script src="src/fabric.js"></script>
+<script src="src/ribbons.js"></script>
+<script src="src/atelier.js"></script>
+<script src="src/opening.js"></script>
+<script src="src/gift-show.js"></script>
+<script src="src/music.js"></script>
+<script src="src/romance.js"></script>
+<script src="src/album.js"></script>
+<script src="src/story.js"></script>
+<script type="application/json" id="handAssets"></script>
+<script src="src/hands.js"></script>
+<script src="src/work-package.js"></script>
+<script src="src/studio.js"></script></html>

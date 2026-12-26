@@ -1,0 +1,9 @@
+{
+  "name": "candy-christmas-tree",
+  "private": true,
+  "scripts": {
+    "build": "node pack.cjs",
+    "test": "node tests/run.cjs"
+  },
+  "devDependencies": {"playwright-core": "1.62.1"}
+}

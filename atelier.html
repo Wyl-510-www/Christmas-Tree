@@ -1,0 +1,92 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>结 · 冬日织物研究</title>
+<style>
+*{box-sizing:border-box}body{height:100vh;margin:0;background:radial-gradient(ellipse at 40% 28%,#493b40,#221e26 46%,#0e0d12 89%);color:#f7ead5;font:14px system-ui;overflow:hidden}
+canvas{position:fixed;inset:0;touch-action:none;cursor:grab}header,footer,aside{position:fixed;left:4vw}header{top:5vh;pointer-events:none}small{font:11px Georgia;letter-spacing:.32em;color:#dfbb86}h1{font:32px 'Songti SC',serif;letter-spacing:.17em;margin:.4em 0}footer{bottom:4vh;font-size:12px;color:#c8bfb6;pointer-events:none}
+aside{left:auto;right:4vw;top:50%;transform:translateY(-50%);display:grid;gap:9px}
+button,input{font:inherit;color:#efe6d9;background:#201c2299;border:1px solid #e6c99640;border-radius:5px;padding:10px 16px;cursor:pointer}button:hover,button[aria-pressed=true]{color:#271b16;background:#e7c99a}input{height:40px;width:100%}hr{width:100%;border:0;border-top:1px solid #dfbb8640}
+@media(max-width:800px){aside{top:auto;bottom:3vh;left:4vw;grid-template-columns:repeat(4,1fr);transform:none;gap:5px}button{font-size:12px;padding:8px 1px}hr,footer{display:none}header{top:3vh}h1{font-size:22px}}
+@media(max-height:520px){aside{left:auto;right:2vw;top:50%;bottom:auto;transform:translateY(-50%);grid-template-columns:repeat(2,1fr);max-height:96vh;overflow:auto}hr,footer{display:none}button{font-size:12px;padding:7px}h1{font-size:18px}}
+</style>
+<canvas id="view" aria-label="拖动旋转，滚轮或双指缩放"></canvas>
+<header><small>ATELIER　 /　 01</small><h1>绯红丝绒</h1></header>
+<aside><button>丝绒</button><button>真丝</button><button>欧根纱</button><button>金属织物</button><input type="color" aria-label="染色"><hr>
+<button>刺绣</button><button>近看</button><button>自动旋转</button><button>复位</button></aside>
+<footer>拖动旋转　 /　 滚轮缩放　 /　 按住 Shift 拖动平移</footer>
+<script src="vendor/three.js"></script>
+<script src="src/geometry.js"></script>
+<script src="src/fabric.js"></script>
+<script src="src/ribbons.js"></script>
+<script>
+const T=THREE,canvas=document.querySelector('canvas'),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(31,1,.05,65),pivot=new T.Group()
+scene.add(pivot)
+renderer.toneMapping=T.AgXToneMapping
+renderer.toneMappingExposure=1.26
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+atelierEnvironment(renderer,scene)
+function softbox(x,y,z,c,i){
+ const l=new T.DirectionalLight(c,i)
+ l.position.set(x,y,z);scene.add(l);return l
+}
+const key=softbox(-4,5,4,0xffeddc,2.6)
+key.castShadow=true;key.shadow.mapSize.set(2048,2048)
+Object.assign(key.shadow.camera,{left:-2.6,right:2.6,top:2.6,bottom:-2.6})
+key.shadow.camera.updateProjectionMatrix()
+key.shadow.normalBias=.005;key.shadow.bias=-.00012;key.shadow.radius=6;key.shadow.intensity=.72
+softbox(3,3,-4,0xffdfbb,4.6)
+softbox(4,-1,2,0xdadfff,.6)
+const buttons=[...document.querySelectorAll('button')],dye=document.querySelector('input')
+let model,kind,auto=false,pattern=false,close=false,yaw=0,pitch=.11,vx=0,vy=0,zoom=1,x=0,y=0
+function fabric(i,color){
+ if(model){
+  pivot.remove(model);model.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
+ }
+ kind=i
+ dye.value=color||['#8b0724','#de8992','#bfdaee','#e6b970'][i]
+ document.querySelector('h1').textContent=['绯红丝绒','玫瑰真丝','月光欧根纱','香槟金织锦'][i]
+ const r=atelierRibbon(['velvet','silk','organza','metal'][i],dye.value,pattern?'embroidered':'plain')
+ r.bow();model=r.finish();pivot.add(model)
+}
+buttons.slice(0,4).forEach((b,i)=>b.onclick=()=>fabric(i))
+dye.oninput=()=>fabric(kind,dye.value)
+buttons[4].onclick=()=>{pattern=!pattern;fabric(kind,dye.value)}
+buttons[5].onclick=()=>{close=!close;zoom=close?2.42:1;x=y=0}
+buttons[6].onclick=()=>auto=!auto
+buttons[7].onclick=()=>{yaw=vx=vy=x=y=0;pitch=.11;zoom=1;close=auto=false}
+fabric(0)
+onresize=()=>{
+ renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(innerWidth,innerHeight)
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
+}
+onresize()
+const pointers=new Map()
+function pinch(){const [a,b]=pointers.values();return Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}
+function scale(f){zoom=Math.max(.55,Math.min(6,zoom*f))}
+canvas.onwheel=e=>scale(Math.exp(-e.deltaY*.0015))
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e);auto=false;vx=vy=0}
+canvas.onpointermove=e=>{
+ const p=pointers.get(e.pointerId);if(!p)return
+ const gap=pointers.size===2?pinch():0
+ pointers.set(e.pointerId,e)
+ const dx=e.clientX-p.clientX,dy=e.clientY-p.clientY
+ if(gap)scale(pinch()/gap)
+ else if(e.shiftKey){x+=dx*.005/zoom;y-=dy*.005/zoom}
+ else{yaw+=vx=dx*.009;pitch+=vy=dy*.009}
+}
+canvas.onlostpointercapture=canvas.onpointerup=canvas.onpointercancel=e=>pointers.delete(e.pointerId)
+let last=0
+function frame(now){
+ const dt=Math.min(.05,(now-last)*.001);last=now
+ if(auto)yaw+=dt*.56
+ else if(!pointers.size){yaw+=vx*=Math.exp(-10*dt);pitch+=vy*=Math.exp(-10*dt)}
+ const mobile=innerWidth<=800
+ camera.position.z=Math.max(8.55,7.55/camera.aspect)/zoom
+ model.position.y=close?.18:1.05
+ pivot.position.set(x,y+(mobile?.23:0),0)
+ pivot.rotation.set(pitch,yaw,0,'XYZ')
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',i<4?kind===i:!![pattern,close,auto][i-4]))
+ renderer.render(scene,camera);requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script></html>

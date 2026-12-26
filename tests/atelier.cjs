@@ -1,0 +1,70 @@
+const {chromium}=require('playwright-core')
+const fs=require('node:fs'),assert=require('node:assert/strict'),{pathToFileURL}=require('node:url')
+const temp=fs.mkdtempSync(require('node:path').join(require('node:os').tmpdir(),'atelier-test-'))
+;(async()=>{
+ const b=await chromium.launch({channel:'chrome'})
+ try{
+ const p=await b.newPage({offline:true,reducedMotion:'reduce',viewport:{width:1100,height:900}})
+ const errors=[]
+ p.on('pageerror',e=>errors.push(e.message))
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+ p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())})
+ p.on('dialog',d=>d.accept())
+ p.setDefaultTimeout(10000)
+ const go=f=>p.goto(pathToFileURL(f).href)
+ const click=id=>p.evaluate(id=>$(id).click(),id)
+ const change=(id,v)=>p.evaluate(([id,v])=>{$(id).value=v;$(id).dispatchEvent(new Event('change'))},[id,v])
+ const draw=()=>p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+ const snapshot=()=>p.evaluate(()=>[atelier.state,skyTheme,$('crown').selectedIndex,slots.map(o=>o.userData.home.toArray())])
+ const download=async(id,path)=>{
+  const [file]=await Promise.all([p.waitForEvent('download'),click(id)])
+  await file.saveAs(path)
+  await p.waitForFunction(()=>!$('studio').inert)
+ }
+ await go('暮紫星河.html')
+ await p.waitForFunction(()=>!$('edit').disabled)
+ await click('edit')
+ for(let i=0;i<3;i++){
+  await click('look'+i);await draw()
+  assert.equal((await snapshot())[0].look,i)
+  if(process.argv.includes('--samples'))await download('exportTree','examples/'+'ABC'[i]+'.tree')
+ }
+ await click('look1')
+ const orig=await snapshot()
+ for(const [k,v] of Object.entries({kind:'velvet',color:'#730320',path:'spiral',width:145,pattern:'embroidered',bows:5,layer:'metal',snow:.45,shape:'slender',frames:'rose',density:40,quality:'low'}))await change('art-'+k,v)
+ await change('azimuth',32)
+ const final=await snapshot()
+ assert.notDeepEqual(orig[3],final[3])
+ await click('undo');assert.deepEqual((await snapshot())[3],orig[3])
+ await click('redo');assert.deepEqual(await snapshot(),final)
+ await p.waitForFunction(()=>$('saveState').textContent.includes('已保存'))
+ await p.reload();await p.waitForFunction(()=>$('saveState').textContent.includes('恢复'))
+ assert.deepEqual(await snapshot(),final)
+ await download('exportTree',temp+'/mixed.tree');await download('sendFile',temp+'/gift.html')
+ await click('classic');assert.equal((await snapshot())[0],null)
+ await p.setInputFiles('#packageFile',temp+'/mixed.tree')
+ await p.waitForFunction(()=>!$('studio').inert)
+ assert.deepEqual(await snapshot(),final)
+ await p.setInputFiles('#packageFile','examples/candy.tree')
+ await p.waitForFunction(()=>!$('studio').inert)
+ assert.equal((await snapshot())[0],null)
+ await go(temp+'/gift.html')
+ await p.waitForFunction(()=>!$('studio').inert&&isGift)
+ assert.deepEqual(await snapshot(),final)
+ await click('spread');await draw();await click('spread');await draw()
+ assert.equal(await p.evaluate(()=>progress),0)
+ await go('织物工坊.html')
+ await p.setViewportSize({width:844,height:390})
+ assert(await p.evaluate(()=>buttons.every(o=>o.getBoundingClientRect().top>=0&&o.getBoundingClientRect().bottom<=innerHeight)))
+ const memory=[]
+ for(let cycle=0;cycle<3;cycle++){
+  for(let i=0;i<8;i++){
+   await p.evaluate(i=>{pattern=i>3;fabric(i%4)},i);await draw()
+  }
+  memory.push(await p.evaluate(()=>[renderer.info.memory.geometries,renderer.info.memory.textures,renderer.getContext().getError()]))
+ }
+ assert.deepEqual(memory[2],memory[0]);assert.equal(memory[2][2],0)
+ assert.deepEqual(errors,[])
+ console.log('PASS atelier',memory)
+ }finally{await b.close();fs.rmSync(temp,{recursive:true})}
+})()
